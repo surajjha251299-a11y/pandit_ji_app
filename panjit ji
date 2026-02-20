@@ -1,0 +1,385 @@
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+// ==============================
+// SVG ICON SYSTEM (Brand set)
+// ==============================
+const Icon = ({ children, size = 22, className = "" }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden
+  >
+    {children}
+  </svg>
+);
+
+// Core navigation / utility
+const HomeIcon = (p) => (<Icon {...p}><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/></Icon>);
+const CalendarIcon = (p) => (<Icon {...p}><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></Icon>);
+const StarIcon = (p) => (<Icon {...p}><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></Icon>);
+const UserIcon = (p) => (<Icon {...p}><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7" r="4"/></Icon>);
+const ShieldCheckIcon = (p) => (<Icon {...p}><path d="M12 2 4 5v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V5l-8-3z"/><path d="m9 12 2 2 4-4"/></Icon>);
+const SearchIcon = (p) => (<Icon {...p}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></Icon>);
+const WalletIcon = (p) => (<Icon {...p}><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M16 12h.01"/></Icon>);
+const CheckCircleIcon = (p) => (<Icon {...p}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></Icon>);
+
+// Brand / domain icons
+const PanditIcon = (p) => (<Icon {...p}><circle cx="12" cy="7" r="3"/><path d="M5 21c1.5-4 12.5-4 14 0"/><path d="M9 12h6"/></Icon>);
+const PujaIcon = (p) => (<Icon {...p}><path d="M12 3v6"/><path d="M9 6h6"/><path d="M6 10h12"/><path d="M4 21h16"/><path d="M7 10v11M17 10v11"/></Icon>);
+const HavanIcon = (p) => (<Icon {...p}><path d="M12 3c2 3 2 5 0 8-2-3-2-5 0-8z"/><path d="M8 21h8"/><path d="M6 18h12"/><path d="M5 15h14"/></Icon>);
+const OfficeIcon = (p) => (<Icon {...p}><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9M15 21V9"/></Icon>);
+
+// ==============================
+// Micro-interactions
+// ==============================
+const Spinner = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className="animate-spin">
+    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" opacity=".25" fill="none" />
+    <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" strokeWidth="4" fill="none" />
+  </svg>
+);
+
+const MotionButton = ({ loading, success, children, className = "", ...props }) => (
+  <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+    <Button
+      {...props}
+      disabled={loading}
+      className={`rounded-2xl ${className} ${success ? "bg-emerald-600 hover:bg-emerald-600" : ""}`}
+    >
+      {loading ? (
+        <span className="flex items-center gap-2"><Spinner size={16}/> Processing…</span>
+      ) : success ? (
+        <span className="flex items-center gap-2"><CheckCircleIcon size={16}/> Done</span>
+      ) : (
+        children
+      )}
+    </Button>
+  </motion.div>
+);
+
+// ==============================
+// LAYOUT
+// ==============================
+const Screen = ({ children }) => (
+  <div className="mx-auto max-w-[390px] min-h-screen bg-gradient-to-br from-indigo-50 via-rose-50 to-amber-50 p-4 pb-24">
+    {children}
+  </div>
+);
+
+// BIGGER BRAND MARK (App-store polish)
+const BrandMark = () => (
+  <div className="h-12 w-12 rounded-2xl border flex items-center justify-center bg-white text-indigo-600 shadow-sm">
+    <ShieldCheckIcon size={22} />
+  </div>
+);
+
+const BrandHeader = ({ title, right }) => (
+  <div className="flex items-center justify-between mb-4">
+    <div className="flex items-center gap-3">
+      <BrandMark />
+      <div>
+        <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+        <p className="text-[12px] text-gray-600">Verified Pandits • Fast Booking • Support</p>
+      </div>
+    </div>
+    {right}
+  </div>
+);
+
+const BrandStrip = () => (
+  <div className="rounded-2xl mb-4 shadow-sm border bg-white p-4 flex items-center gap-4">
+    <BrandMark />
+    <div>
+      <p className="text-base font-semibold">Pandit Ji</p>
+      <p className="text-sm text-gray-600">Trusted Pandit Booking Platform</p>
+    </div>
+  </div>
+);
+
+const BottomNav = ({ active, go }) => (
+  <div className="fixed bottom-0 left-0 right-0 mx-auto max-w-[390px] bg-white/95 backdrop-blur border-t p-2 grid grid-cols-4 gap-2">
+    <Button variant={active === "home" ? "default" : "ghost"} onClick={() => go("home")} className="rounded-xl text-xs flex gap-1 items-center justify-center">
+      <HomeIcon size={16}/> Home
+    </Button>
+    <Button variant={active === "bookings" ? "default" : "ghost"} onClick={() => go("bookings")} className="rounded-xl text-xs flex gap-1 items-center justify-center">
+      <CalendarIcon size={16}/> Bookings
+    </Button>
+    <Button variant={active === "reviews" ? "default" : "ghost"} onClick={() => go("reviews")} className="rounded-xl text-xs flex gap-1 items-center justify-center">
+      <StarIcon size={16}/> Reviews
+    </Button>
+    <Button variant={active === "profileTab" ? "default" : "ghost"} onClick={() => go("profileTab")} className="rounded-xl text-xs flex gap-1 items-center justify-center">
+      <UserIcon size={16}/> Profile
+    </Button>
+  </div>
+);
+
+// ==============================
+// SCREENS
+// ==============================
+const Login = ({ go }) => {
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const handleContinue = () => {
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      setSuccess(true);
+      setTimeout(() => go("ads"), 600);
+    }, 800);
+  };
+  return (
+    <Screen>
+      <BrandHeader title="Welcome to Pandit Ji" />
+      <BrandStrip />
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid gap-3">
+        <Input placeholder="Phone Number" className="rounded-2xl text-sm" />
+        <Input placeholder="Email" className="rounded-2xl text-sm" />
+        {/* Continue first */}
+        <MotionButton loading={loading} success={success} onClick={handleContinue} className="bg-indigo-600 hover:bg-indigo-700">Continue</MotionButton>
+        {/* Google below Continue */}
+        <MotionButton variant="outline" onClick={() => alert("Google auth coming soon")}>
+          Continue with Google
+        </MotionButton>
+        <p className="text-[11px] text-center text-gray-500">By continuing you agree to our Terms</p>
+      </motion.div>
+    </Screen>
+  );
+};
+
+const Ads = ({ go }) => {
+  const [loading, setLoading] = useState(false);
+  return (
+    <Screen>
+      <BrandHeader title="Why Pandit Ji?" />
+      <BrandStrip />
+      <div className="grid gap-3">
+        {["10,000+ Successful Pujas", "Verified & Background-Checked Pandits", "On-time Guarantee", "Transparent Pricing"].map((t, i) => (
+          <Card key={i} className="rounded-2xl shadow-sm border">
+            <CardContent className="p-4 flex items-start gap-3">
+              <CheckCircleIcon size={18} className="text-emerald-600 mt-0.5"/>
+              <div>
+                <p className="font-medium text-sm">{t}</p>
+                <p className="text-xs text-gray-600">Loved by families across metro cities.</p>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+        <MotionButton loading={loading} onClick={() => { setLoading(true); setTimeout(()=>{ setLoading(false); go("home"); }, 600); }} className="bg-rose-600 hover:bg-rose-700">Get Started</MotionButton>
+      </div>
+    </Screen>
+  );
+};
+
+const Avatar = () => (
+  <div className="h-12 w-12 rounded-full border flex items-center justify-center bg-white text-indigo-600 shadow-sm">
+    <PanditIcon size={20} />
+  </div>
+);
+
+const PanditCard = ({ p, onOpen }) => (
+  <Card className="rounded-2xl shadow-sm border">
+    <CardContent className="p-4 grid gap-2">
+      <div className="flex items-center gap-3">
+        <Avatar />
+        <div className="flex-1">
+          <div className="flex items-center justify-between">
+            <h3 className="font-medium text-sm">{p.name}</h3>
+            <span className="text-[11px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full flex items-center gap-1"><ShieldCheckIcon size={12}/> {p.badge}</span>
+          </div>
+          <p className="text-[12px] text-gray-600">⭐ {p.rating} • {p.experience}</p>
+          <p className="text-[12px] text-gray-600">{p.languages}</p>
+        </div>
+      </div>
+      <div className="flex items-center justify-between mt-1">
+        <span className="font-semibold text-base">₹{p.price}</span>
+        <MotionButton size="sm" className="text-sm bg-indigo-600 hover:bg-indigo-700" onClick={() => onOpen(p)}>View</MotionButton>
+      </div>
+    </CardContent>
+  </Card>
+);
+
+const Home = ({ go, setSelected }) => {
+  const pandits = [
+    { id: 1, name: "Pandit Ramesh Sharma", experience: "12 yrs", languages: "Hindi, Sanskrit", rating: 4.8, price: 2500, badge: "Verified" },
+    { id: 2, name: "Pandit Anil Tiwari", experience: "8 yrs", languages: "Hindi", rating: 4.6, price: 2000, badge: "Top Rated" },
+    { id: 3, name: "Pandit Suresh Mishra", experience: "15 yrs", languages: "Hindi, Sanskrit, Marathi", rating: 4.9, price: 3000, badge: "Expert" },
+    { id: 4, name: "Pandit Ajay Dubey", experience: "10 yrs", languages: "Hindi, Sanskrit", rating: 4.7, price: 2300, badge: "Verified" },
+    { id: 5, name: "Pandit Manoj Tripathi", experience: "9 yrs", languages: "Hindi", rating: 4.5, price: 2100, badge: "Reliable" },
+    { id: 6, name: "Pandit Vikram Shukla", experience: "14 yrs", languages: "Hindi, Sanskrit", rating: 4.9, price: 3200, badge: "Expert" },
+  ];
+  return (
+    <Screen>
+      <BrandHeader title="Find a Pandit" right={<Button variant="ghost" className="rounded-xl text-xs flex gap-1"><SearchIcon size={14}/> Delhi</Button>} />
+      <BrandStrip />
+      <div className="relative mb-4">
+        <Input placeholder="Search by name, puja, area" className="rounded-2xl text-sm pl-10" />
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><SearchIcon size={16}/></div>
+      </div>
+      <div className="grid gap-3">
+        {pandits.map((p) => (
+          <PanditCard key={p.id} p={p} onOpen={(x) => { setSelected(x); go("profile"); }} />
+        ))}
+      </div>
+      <BottomNav active="home" go={go} />
+    </Screen>
+  );
+};
+
+const Profile = ({ go, selected }) => (
+  <Screen>
+    <BrandHeader title="Pandit Profile" />
+    <BrandStrip />
+    <Card className="rounded-2xl shadow-sm border">
+      <CardContent className="p-4 grid gap-3">
+        <div className="flex items-center gap-3">
+          <div className="h-16 w-16 rounded-full border flex items-center justify-center bg-white text-indigo-600 shadow-sm"><PanditIcon size={24}/></div>
+          <div className="flex-1">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">{selected?.name || "Pandit"}</h2>
+              <span className="text-[11px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full flex items-center gap-1"><ShieldCheckIcon size={12}/> Verified</span>
+            </div>
+            <p className="text-[12px] text-gray-600">⭐ {selected?.rating || "—"}</p>
+          </div>
+        </div>
+        <p className="text-sm">Experience: {selected?.experience || "—"}</p>
+        <p className="text-sm">Languages: {selected?.languages || "—"}</p>
+        <p className="text-sm">Specializes: Griha Pravesh, Havan, Satyanarayan Katha</p>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-xl border p-3 flex items-center gap-2 text-xs"><PujaIcon size={16}/> Puja</div>
+          <div className="rounded-xl border p-3 flex items-center gap-2 text-xs"><HavanIcon size={16}/> Havan</div>
+          <div className="rounded-xl border p-3 flex items-center gap-2 text-xs"><OfficeIcon size={16}/> Office</div>
+        </div>
+        <p className="font-semibold text-lg">₹{selected?.price || 0}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <MotionButton variant="outline" className="text-sm" onClick={() => go("reviews")}><StarIcon size={16}/> Reviews</MotionButton>
+          <MotionButton className="text-sm bg-rose-600 hover:bg-rose-700" onClick={() => go("booking")}><CalendarIcon size={16}/> Book Now</MotionButton>
+        </div>
+      </CardContent>
+    </Card>
+    <BottomNav active="home" go={go} />
+  </Screen>
+);
+
+const Reviews = ({ go }) => (
+  <Screen>
+    <BrandHeader title="Reviews" />
+    <BrandStrip />
+    <div className="grid gap-3">
+      {[{u:"Amit", t:"Very punctual and professional"},{u:"Neha", t:"Clear chanting, great experience"},{u:"Rahul", t:"Highly recommended"}].map((r,i)=>(
+        <Card key={i} className="rounded-2xl shadow-sm border"><CardContent className="p-4"><p className="font-medium text-sm">{r.u}</p><p className="text-xs text-gray-600">{r.t}</p></CardContent></Card>
+      ))}
+      <MotionButton className="bg-indigo-600 hover:bg-indigo-700 text-sm" onClick={() => go("booking")}><CalendarIcon size={16}/> Proceed to Book</MotionButton>
+    </div>
+    <BottomNav active="reviews" go={go} />
+  </Screen>
+);
+
+const Booking = ({ go }) => (
+  <Screen>
+    <BrandHeader title="Book Your Puja" />
+    <BrandStrip />
+    <div className="grid gap-3">
+      <Tabs defaultValue="griha">
+        <TabsList className="grid grid-cols-4">
+          <TabsTrigger value="griha" className="text-xs flex items-center gap-1"><PujaIcon size={14}/> Griha</TabsTrigger>
+          <TabsTrigger value="satya" className="text-xs flex items-center gap-1"><StarIcon size={14}/> Satya</TabsTrigger>
+          <TabsTrigger value="havan" className="text-xs flex items-center gap-1"><HavanIcon size={14}/> Havan</TabsTrigger>
+          <TabsTrigger value="office" className="text-xs flex items-center gap-1"><OfficeIcon size={14}/> Office</TabsTrigger>
+        </TabsList>
+        <TabsContent value="griha"><p className="text-xs text-gray-600">Griha Pravesh selected</p></TabsContent>
+      </Tabs>
+      <Input placeholder="Enter Address" className="rounded-2xl text-sm" />
+      <Input type="date" className="rounded-2xl text-sm" />
+      <Input type="time" className="rounded-2xl text-sm" />
+      <MotionButton className="bg-rose-600 hover:bg-rose-700 text-sm" onClick={() => go("confirm")}><CheckCircleIcon size={16}/> Proceed to Confirm</MotionButton>
+    </div>
+  </Screen>
+);
+
+const Confirm = ({ go }) => {
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const handleConfirm = () => {
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      setSuccess(true);
+      setTimeout(() => go("bookings"), 700);
+    }, 900);
+  };
+  return (
+    <Screen>
+      <BrandHeader title="Confirm Booking" />
+      <BrandStrip />
+      <Card className="rounded-2xl shadow-sm border">
+        <CardContent className="p-4 grid gap-2">
+          <p className="text-sm"><strong>Pandit:</strong> Selected</p>
+          <p className="text-sm"><strong>Puja:</strong> Griha Pravesh</p>
+          <p className="text-sm"><strong>Date & Time:</strong> Selected</p>
+          <p className="text-sm"><strong>Address:</strong> Your location</p>
+          <p className="font-semibold text-lg">Total: ₹2500</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" className="rounded-2xl text-sm" onClick={() => go("booking")}>Edit</Button>
+            <MotionButton loading={loading} success={success} className="bg-indigo-600 hover:bg-indigo-700 text-sm" onClick={handleConfirm}><CheckCircleIcon size={16}/> Confirm</MotionButton>
+          </div>
+        </CardContent>
+      </Card>
+    </Screen>
+  );
+};
+
+const MyBookings = ({ go }) => (
+  <Screen>
+    <BrandHeader title="My Bookings" />
+    <BrandStrip />
+    <div className="grid gap-3">
+      <Card className="rounded-2xl shadow-sm border"><CardContent className="p-4"><p className="font-medium text-sm">Griha Pravesh</p><p className="text-xs text-gray-600">Pandit Ramesh • Tomorrow 9 AM</p><span className="text-[12px] text-emerald-700 flex items-center gap-1"><CheckCircleIcon size={14}/> Confirmed</span></CardContent></Card>
+      <Card className="rounded-2xl shadow-sm border"><CardContent className="p-4"><p className="font-medium text-sm">Office Puja</p><p className="text-xs text-gray-600">Pandit Anil • 22 Feb 10 AM</p><span className="text-[12px] text-amber-700">Upcoming</span></CardContent></Card>
+    </div>
+    <BottomNav active="bookings" go={go} />
+  </Screen>
+);
+
+const UserProfile = ({ go }) => (
+  <Screen>
+    <BrandHeader title="Profile & Wallet" />
+    <BrandStrip />
+    <Card className="rounded-2xl shadow-sm border mb-3"><CardContent className="p-4"><div className="flex items-center gap-3"><div className="h-12 w-12 rounded-xl border flex items-center justify-center text-indigo-600 bg-white shadow-sm"><UserIcon size={20}/></div><div><p className="font-medium text-base">Suraj Kumar</p><p className="text-sm text-gray-600">suraj@email.com</p></div></div></CardContent></Card>
+    <Card className="rounded-2xl shadow-sm border mb-3"><CardContent className="p-4 flex items-center justify-between"><div className="flex items-center gap-2"><WalletIcon size={18}/> <p className="font-medium text-base">Wallet Balance</p></div><p className="font-semibold text-lg">₹500</p></CardContent></Card>
+    <div className="grid gap-2">
+      <MotionButton variant="outline" className="text-sm"><WalletIcon size={16}/> Add Money</MotionButton>
+      <Button variant="outline" className="rounded-2xl text-sm">Help & Support</Button>
+      <Button variant="destructive" className="rounded-2xl text-sm">Logout</Button>
+    </div>
+    <BottomNav active="profileTab" go={go} />
+  </Screen>
+);
+
+export default function App() {
+  const [screen, setScreen] = useState("login");
+  const [selected, setSelected] = useState(null);
+  const go = (s) => setScreen(s);
+
+  if (screen === "login") return <Login go={go} />;
+  if (screen === "ads") return <Ads go={go} />;
+  if (screen === "home") return <Home go={go} setSelected={setSelected} />;
+  if (screen === "profile") return <Profile go={go} selected={selected} />;
+  if (screen === "reviews") return <Reviews go={go} />;
+  if (screen === "booking") return <Booking go={go} />;
+  if (screen === "confirm") return <Confirm go={go} />;
+  if (screen === "bookings") return <MyBookings go={go} />;
+  if (screen === "profileTab") return <UserProfile go={go} />;
+  return <Home go={go} setSelected={setSelected} />;
+}
